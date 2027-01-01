@@ -1,6 +1,6 @@
-# 🏛️ Museum Visits API
+# 🏛️ Gallery Visits API
 
-A small, gamified REST API: artists create virtual museums, visitors explore them,
+A small, gamified REST API: artists create their own galleries to show their work, visitors explore them,
 and artists earn points and badges based on how many **different** people visit.
 
 The API is intentionally small (< 150 lines). The real goal of this project is the
@@ -44,30 +44,30 @@ The API is intentionally small (< 150 lines). The real goal of this project is t
 |---|---|---|
 | GET | `/health` | Health check (used by Kubernetes probes) |
 | GET | `/metrics` | Prometheus metrics |
-| GET | `/museums` | List all museums |
-| POST | `/museums` | Create a museum `{"name", "theme", "artist"}` |
-| GET | `/museums/<id>` | Get one museum |
-| GET | `/artists/<artist>/museums` | Museums of one artist |
-| POST | `/visits` | Log a visit `{"visitor", "museum_id"}` |
+| GET | `/galleries` | List all galleries |
+| POST | `/galleries` | Create a gallery `{"name", "theme", "artist"}` |
+| GET | `/galleries/<id>` | Get one gallery |
+| GET | `/artists/<artist>/galleries` | Galleries of one artist |
+| POST | `/visits` | Log a visit `{"visitor", "gallery_id"}` |
 | GET | `/artists/<artist>` | Artist profile: visits, points, badge |
 | GET | `/leaderboard` | Top 10 artists by points |
 
 ### Business rules
-- A visit gives the artist **10 points**, but only the **first** visit of a visitor to a museum counts
-- An artist visiting their **own** museum gets no points
+- A visit gives the artist **10 points**, but only the **first** visit of a visitor to a gallery counts
+- An artist visiting their **own** gallery gets no points
 - Badges depend on unique visitors: 🥉 bronze ≥ 3, 🥈 silver ≥ 5, 🥇 gold ≥ 10
 
 Data is stored in memory (reset on restart), to keep the service small.
 
 ### Examples (PowerShell)
 ```powershell
-# Create a museum
-$m = (Invoke-RestMethod -Method Post -Uri http://localhost:8000/museums -ContentType "application/json" `
+# Create a gallery
+$g = (Invoke-RestMethod -Method Post -Uri http://localhost:8000/galleries -ContentType "application/json" `
       -Body '{"name":"Pixel Dreams","theme":"retro games","artist":"arij"}').id
 
 # Log a visit
 Invoke-RestMethod -Method Post -Uri http://localhost:8000/visits -ContentType "application/json" `
-  -Body "{`"visitor`":`"nour`",`"museum_id`":`"$m`"}"
+  -Body "{`"visitor`":`"nour`",`"gallery_id`":`"$g`"}"
 
 # Artist profile and leaderboard
 Invoke-RestMethod http://localhost:8000/artists/arij
@@ -76,10 +76,10 @@ Invoke-RestMethod http://localhost:8000/leaderboard
 
 ### Examples (curl)
 ```bash
-curl -X POST http://localhost:8000/museums -H "Content-Type: application/json" \
+curl -X POST http://localhost:8000/galleries -H "Content-Type: application/json" \
      -d '{"name":"Pixel Dreams","theme":"retro games","artist":"arij"}'
 curl -X POST http://localhost:8000/visits -H "Content-Type: application/json" \
-     -d '{"visitor":"nour","museum_id":"<museum-id>"}'
+     -d '{"visitor":"nour","gallery_id":"<gallery-id>"}'
 curl http://localhost:8000/artists/arij
 curl http://localhost:8000/leaderboard
 ```
@@ -98,8 +98,8 @@ flask --app app.main run --port 8000
 
 ```bash
 docker build -t museum-api .
-docker run -d --name museum -p 8000:8080 museum-api
-docker logs museum
+docker run -d --name gallery -p 8000:8080 museum-api
+docker logs gallery
 ```
 The image is published on Docker Hub: [`arijengineer/museum-api`](https://hub.docker.com/r/arijengineer/museum-api)
 
@@ -123,7 +123,7 @@ The Grafana data source and dashboard are provisioned from files in `monitoring/
 ```bash
 docker compose up -d --build
 ```
-Then open http://localhost:8088 to create museums, log visits, and see the leaderboard and artist profiles.
+Then open http://localhost:8088 to create galleries, log visits, and see the leaderboard and artist profiles.
 
 The UI is a single static page (`frontend/index.html`, no build step) served by nginx, which also
 proxies `/api/` to the API. Everything is on one origin, so the API needs no CORS configuration.
@@ -131,7 +131,7 @@ proxies `/api/` to the API. Everything is on one origin, so the API needs no COR
 ## Kubernetes (kind)
 
 ```bash
-kind create cluster --name museum
+kind create cluster --name gallery
 kubectl apply -f k8s/
 kubectl get pods
 kubectl port-forward svc/museum-api 8000:80
@@ -157,7 +157,7 @@ Required repository secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
 ## Observability
 
 - **Logs**: one JSON line per request (method, path, status, duration, `trace_id`); errors logged with stack traces
-- **Metrics**: `http_requests_total`, `http_request_duration_seconds`, `museum_visits_total`
+- **Metrics**: `http_requests_total`, `http_request_duration_seconds`, `gallery_visits_total`
 - **Tracing**: automatic Flask spans + custom spans (`store_visit`, `compute_leaderboard`), viewable in Jaeger.
   The `trace_id` in the logs links a log line to its trace.
 

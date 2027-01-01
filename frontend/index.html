@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Museum Visits</title>
+<title>Gallery Visits</title>
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -275,28 +275,28 @@
 </head>
 <body>
 <header>
-  <h1>Museum Visits</h1>
-  <p>An exhibition of artists and their museums</p>
+  <h1>Gallery Visits</h1>
+  <p>An exhibition of artists and their galleries</p>
   <div class="rule"></div>
 </header>
 
 <main>
   <section class="room" aria-labelledby="room-1">
-    <h2 class="plaque-title" id="room-1">Room I: Open a museum</h2>
+    <h2 class="plaque-title" id="room-1">Room I: Open a gallery</h2>
     <div class="card sign-in">
-      <form id="museum-form">
-        <label>Name of the museum <input name="name" required maxlength="100" autocomplete="off"></label>
+      <form id="gallery-form">
+        <label>Name of the gallery <input name="name" required maxlength="100" autocomplete="off"></label>
         <label>Theme <input name="theme" required maxlength="100" autocomplete="off"></label>
         <label>Artist <input name="artist" required maxlength="50" autocomplete="off"></label>
-        <button>Open museum</button>
+        <button>Open gallery</button>
       </form>
-      <p class="message" id="museum-message" role="status"></p>
+      <p class="message" id="gallery-message" role="status"></p>
     </div>
   </section>
 
   <section class="room" aria-labelledby="room-2">
     <h2 class="plaque-title" id="room-2">Room II: The collection</h2>
-    <p class="room-note">A first visit to a museum earns its artist 10 points. Returning visitors, and artists in their own museum, are welcome but earn none.</p>
+    <p class="room-note">A first visit to a gallery earns its artist 10 points. Returning visitors, and artists in their own gallery, are welcome but earn none.</p>
     <p class="empty" id="collection-note">The lights are coming on…</p>
     <div class="collection" id="collection"></div>
   </section>
@@ -343,7 +343,7 @@
     ? `<span class="medal ${badge}">${badge[0].toUpperCase()}${badge.slice(1)}</span>`
     : "None yet";
 
-  let museums = [];
+  let galleries = [];
   let shownArtist = "";
 
   async function api(path, body) {
@@ -358,7 +358,7 @@
       response = await fetch("/api" + path, { ...options, signal: AbortSignal.timeout(8000) });
       data = await response.json();
     } catch {
-      throw new Error("The gallery cannot reach its API. Check that the api service is running, then try again.");
+      throw new Error("The exhibition cannot reach its API. Check that the api service is running, then try again.");
     }
     if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
     return data;
@@ -468,24 +468,24 @@
 
   /* ---------- Room II: the collection ---------- */
 
-  function hangArtwork(museum) {
+  function hangArtwork(gallery) {
     const card = document.createElement("article");
     card.className = "artwork";
-    card.dataset.id = museum.id;
+    card.dataset.id = gallery.id;
     card.innerHTML = `
       <div class="frame"><div class="painting" aria-hidden="true"></div></div>
       <div class="caption">
-        <h3>${esc(museum.name)}</h3>
-        <p class="theme">${esc(museum.theme)}</p>
-        <p class="artist">by ${esc(museum.artist)}</p>
-        <button type="button" aria-expanded="false"><span class="verb">Visit</span><span class="sr-only"> ${esc(museum.name)}</span></button>
+        <h3>${esc(gallery.name)}</h3>
+        <p class="theme">${esc(gallery.theme)}</p>
+        <p class="artist">by ${esc(gallery.artist)}</p>
+        <button type="button" aria-expanded="false"><span class="verb">Visit</span><span class="sr-only"> ${esc(gallery.name)}</span></button>
         <form hidden>
           <label>Your name <input name="visitor" required maxlength="50" autocomplete="off"></label>
           <button>Sign guest book</button>
         </form>
         <p class="message" role="status"></p>
       </div>`;
-    card.querySelector(".painting").style.background = paint(museum.name);
+    card.querySelector(".painting").style.background = paint(gallery.name);
 
     const form = card.querySelector("form");
     const toggle = card.querySelector("[aria-expanded]");
@@ -498,13 +498,13 @@
       else form.elements.visitor.focus();
     });
     form.addEventListener("submit", (event) => submitForm(event, message, async ({ visitor }) => {
-      const visit = await api("/visits", { visitor, museum_id: museum.id });
+      const visit = await api("/visits", { visitor, gallery_id: gallery.id });
       if (visit.points > 0) {
         showMessage(message, "success", `+${visit.points} points for ${visit.artist}`);
       } else if (same(visit.visitor, visit.artist)) {
-        showMessage(message, "", "Visit logged, no points: artists earn none in their own museum.");
+        showMessage(message, "", "Visit logged, no points: artists earn none in their own gallery.");
       } else {
-        showMessage(message, "", `Visit logged, no points: ${visit.visitor} has already visited this museum.`);
+        showMessage(message, "", `Visit logged, no points: ${visit.visitor} has already visited this gallery.`);
       }
       await loadLeaderboard();
       if (same(shownArtist, visit.artist)) await showArtist(shownArtist);
@@ -512,17 +512,17 @@
     return card;
   }
 
-  async function loadMuseums() {
+  async function loadGalleries() {
     try {
-      museums = await api("/museums");
+      galleries = await api("/galleries");
     } catch (error) {
       setNote("collection-note", error.message);
       return;
     }
     // Keep cards already on the wall, so an open guest book is not lost.
     const hung = new Map([...$("collection").children].map((card) => [card.dataset.id, card]));
-    $("collection").replaceChildren(...museums.map((m) => hung.get(m.id) || hangArtwork(m)));
-    setNote("collection-note", museums.length ? "" : "The walls are empty. Open the first museum.");
+    $("collection").replaceChildren(...galleries.map((g) => hung.get(g.id) || hangArtwork(g)));
+    setNote("collection-note", galleries.length ? "" : "The walls are empty. Open the first gallery.");
   }
 
   /* ---------- Room III: hall of fame ---------- */
@@ -537,7 +537,7 @@
         <td class="num">${esc(a.visits)}</td>
         <td class="badge-cell">${medal(a.badge)}</td></tr>`).join("");
       $("board").hidden = !board.length;
-      setNote("board-note", board.length ? "" : "No names engraved yet. Artists appear here once they open a museum.");
+      setNote("board-note", board.length ? "" : "No names engraved yet. Artists appear here once they open a gallery.");
     } catch (error) {
       $("board").hidden = true;
       setNote("board-note", error.message);
@@ -548,7 +548,7 @@
 
   async function showArtist(name) {
     const artist = await api("/artists/" + encodeURIComponent(name));
-    const works = museums.filter((m) => same(m.artist, artist.artist));
+    const works = galleries.filter((g) => same(g.artist, artist.artist));
     const display = works.length ? works[0].artist : artist.artist;
     shownArtist = name;
     $("biography").innerHTML = `<article class="card biography">
@@ -556,8 +556,8 @@
       <div>
         <h3>${esc(display)}</h3>
         <p>${works.length
-          ? `On display: ${works.map((m) => `<em>${esc(m.name)}</em>`).join(", ")}`
-          : "No museum by this artist is in the collection yet."}</p>
+          ? `On display: ${works.map((g) => `<em>${esc(g.name)}</em>`).join(", ")}`
+          : "No gallery by this artist is in the collection yet."}</p>
         <dl>
           <div><dt>Points</dt><dd>${esc(artist.points)}</dd></div>
           <div><dt>Visits received</dt><dd>${esc(artist.visits)}</dd></div>
@@ -566,12 +566,12 @@
       </div></article>`;
   }
 
-  $("museum-form").addEventListener("submit", (event) =>
-    submitForm(event, $("museum-message"), async (values, form) => {
-      const museum = await api("/museums", values);
+  $("gallery-form").addEventListener("submit", (event) =>
+    submitForm(event, $("gallery-message"), async (values, form) => {
+      const gallery = await api("/galleries", values);
       form.reset();
-      showMessage($("museum-message"), "success", `"${museum.name}" is open and now hangs in Room II.`);
-      await Promise.all([loadMuseums(), loadLeaderboard()]);
+      showMessage($("gallery-message"), "success", `"${gallery.name}" is open and now hangs in Room II.`);
+      await Promise.all([loadGalleries(), loadLeaderboard()]);
     }));
 
   $("profile-form").addEventListener("submit", (event) =>
@@ -583,7 +583,7 @@
       await showArtist(artist);
     }));
 
-  loadMuseums();
+  loadGalleries();
   loadLeaderboard();
 </script>
 </body>

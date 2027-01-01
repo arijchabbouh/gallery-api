@@ -122,14 +122,14 @@ jobs:
           kubectl port-forward svc/museum-api 8080:80 > /dev/null 2>&1 &
           sleep 5
           curl -fsS http://localhost:8080/health
-          curl -fsS -X POST http://localhost:8080/museums -H "Content-Type: application/json" -d '{"name":"Pixel Dreams","theme":"retro","artist":"arij"}'
+          curl -fsS -X POST http://localhost:8080/galleries -H "Content-Type: application/json" -d '{"name":"Pixel Dreams","theme":"retro","artist":"arij"}'
           curl -fsS http://localhost:8080/leaderboard
 
       - name: DAST with OWASP ZAP
         run: |
           mkdir -p zap && chmod 777 zap
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-            zap-baseline.py -t http://localhost:8080/museums -r zap-report.html -I
+            zap-baseline.py -t http://localhost:8080/galleries -r zap-report.html -I
 
       - name: Save pod logs
         if: always()

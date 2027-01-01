@@ -1,7 +1,7 @@
 {
   "id": null,
   "uid": "museum-api",
-  "title": "Museum API",
+  "title": "Gallery API",
   "schemaVersion": 39,
   "refresh": "5s",
   "time": { "from": "now-15m", "to": "now" },
@@ -29,10 +29,10 @@
     },
     {
       "type": "bargauge",
-      "title": "Visits per museum",
+      "title": "Visits per gallery",
       "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "expr": "sum by (museum) (museum_visits_total)", "legendFormat": "{{museum}}" }]
+      "targets": [{ "expr": "sum by (gallery) (gallery_visits_total)", "legendFormat": "{{gallery}}" }]
     }
   ]
 }
