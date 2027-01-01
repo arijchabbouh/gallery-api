@@ -1,3 +1,4 @@
+"""Gallery Visits API"""
 import logging
 import time
 import uuid
@@ -35,7 +36,7 @@ app = Flask(__name__)
 FlaskInstrumentor().instrument_app(app)
 REQUESTS = Counter("http_requests_total", "Total HTTP requests", ["method", "endpoint", "status"])
 LATENCY = Histogram("http_request_duration_seconds", "Request latency", ["method", "endpoint"])
-VISITS = Counter("museum_visits_total", "Visits logged", ["museum"])
+VISITS = Counter("gallery_visits_total", "Visits logged", ["gallery"])
 @app.before_request
 def start_timer():
     g.start = time.perf_counter()
@@ -59,7 +60,7 @@ def handle_error(exc):
     logger.error("unhandled_error", exc_info=exc, extra={"path": request.path})
     return jsonify(error="internal server error"), 500
 
-museums = {}
+galleries = {}
 visits = []
 POINTS_PER_VISIT = 10
 BADGES = [(10, "gold"), (5, "silver"), (3, "bronze")]
@@ -75,48 +76,48 @@ def health():
     return jsonify(status="ok")
 
 
-@app.get("/museums")
-def list_museums():
-    return jsonify(list(museums.values()))
+@app.get("/galleries")
+def list_galleries():
+    return jsonify(list(galleries.values()))
 
 
-@app.post("/museums")
-def create_museum():
+@app.post("/galleries")
+def create_gallery():
     data = request.get_json(silent=True) or {}
     name, theme, artist = text(data, "name"), text(data, "theme"), text(data, "artist", 50)
     if not name or not theme or not artist:
         return jsonify(error="'name', 'theme' and 'artist' are required"), 400
-    museum = {"id": str(uuid.uuid4()), "name": name, "theme": theme, "artist": artist}
-    museums[museum["id"]] = museum
-    return jsonify(museum), 201
+    gallery = {"id": str(uuid.uuid4()), "name": name, "theme": theme, "artist": artist}
+    galleries[gallery["id"]] = gallery
+    return jsonify(gallery), 201
 
 
-@app.get("/museums/<museum_id>")
-def get_museum(museum_id):
-    museum = museums.get(museum_id)
-    return (jsonify(museum), 200) if museum else (jsonify(error="museum not found"), 404)
+@app.get("/galleries/<gallery_id>")
+def get_gallery(gallery_id):
+    gallery = galleries.get(gallery_id)
+    return (jsonify(gallery), 200) if gallery else (jsonify(error="gallery not found"), 404)
 
 
-@app.get("/artists/<artist>/museums")
-def get_museums_by_artist(artist):
-    return jsonify([m for m in museums.values() if m["artist"].lower() == artist.lower()])
+@app.get("/artists/<artist>/galleries")
+def get_galleries_by_artist(artist):
+    return jsonify([item for item in galleries.values() if item["artist"].lower() == artist.lower()])
 
 
 @app.post("/visits")
 def create_visit():
     data = request.get_json(silent=True) or {}
     visitor = text(data, "visitor", 50)
-    museum = museums.get(text(data, "museum_id"))
-    if not visitor or not museum:
-        return jsonify(error="'visitor' and a valid 'museum_id' are required"), 400
-    already = any(v["visitor"].lower() == visitor.lower() and v["museum_id"] == museum["id"] for v in visits)
-    is_owner = visitor.lower() == museum["artist"].lower()
+    gallery = galleries.get(text(data, "gallery_id"))
+    if not visitor or not gallery:
+        return jsonify(error="'visitor' and a valid 'gallery_id' are required"), 400
+    already = any(v["visitor"].lower() == visitor.lower() and v["gallery_id"] == gallery["id"] for v in visits)
+    is_owner = visitor.lower() == gallery["artist"].lower()
     points = 0 if already or is_owner else POINTS_PER_VISIT
     with tracer.start_as_current_span("store_visit") as span:
-        span.set_attribute("museum.id", museum["id"])
-        visit = {"visitor": visitor, "museum_id": museum["id"], "artist": museum["artist"], "points": points}
+        span.set_attribute("gallery.id", gallery["id"])
+        visit = {"visitor": visitor, "gallery_id": gallery["id"], "artist": gallery["artist"], "points": points}
         visits.append(visit) 
-    VISITS.labels(museum["name"]).inc()
+    VISITS.labels(gallery["name"]).inc()
     return jsonify(visit), 201
 
 
@@ -135,7 +136,7 @@ def get_artist(artist):
 @app.get("/leaderboard")
 def leaderboard():
     with tracer.start_as_current_span("compute_leaderboard"):
-        names = {m["artist"] for m in museums.values()}
+        names = {item["artist"] for item in galleries.values()}
         board = sorted((artist_profile(n) for n in names), key=lambda p: p["points"], reverse=True)
     return jsonify(board[:10])
 
