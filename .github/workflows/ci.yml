@@ -112,7 +112,7 @@ jobs:
 
       - name: Deploy to Kubernetes
         run: |
-          sed -i "s|arijengineer/museum-api:1.0|museum-api:ci|" k8s/deployment.yaml
+          sed -i "s|arijengineer/museum-api:1.1|museum-api:ci|" k8s/deployment.yaml
           kubectl apply -f k8s/
           kubectl rollout status deployment/museum-api --timeout=120s
           kubectl get pods,svc

@@ -110,23 +110,12 @@ docker compose up -d --build
 
 | Service | URL |
 |---|---|
-| Web UI | http://localhost:8088 |
 | API | http://localhost:8000 |
 | Grafana dashboard | http://localhost:3000/d/museum-api |
 | Prometheus | http://localhost:9090 |
 | Jaeger | http://localhost:16686 |
 
 The Grafana data source and dashboard are provisioned from files in `monitoring/` (no manual setup).
-
-## Web UI
-
-```bash
-docker compose up -d --build
-```
-Then open http://localhost:8088 to create galleries, log visits, and see the leaderboard and artist profiles.
-
-The UI is a single static page (`frontend/index.html`, no build step) served by nginx, which also
-proxies `/api/` to the API. Everything is on one origin, so the API needs no CORS configuration.
 
 ## Kubernetes (kind)
 
@@ -177,8 +166,7 @@ Other measures: non-root container, Kubernetes security context, secrets stored 
 app/main.py              the API (< 150 lines)
 tests/test_app.py        unit tests
 Dockerfile               multi-stage, non-root image
-frontend/                web UI (static page) and its nginx config
-docker-compose.yml       API + web UI + Prometheus + Grafana + Jaeger
+docker-compose.yml       API + Prometheus + Grafana + Jaeger
 monitoring/              Prometheus config, Grafana provisioning and dashboard
 k8s/                     Kubernetes manifests
 .github/workflows/ci.yml CI/CD pipeline

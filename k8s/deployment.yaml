@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: museum-api
-          image: arijengineer/museum-api:1.0
+          image: arijengineer/museum-api:1.1
           ports:
             - containerPort: 8080
           envFrom:
